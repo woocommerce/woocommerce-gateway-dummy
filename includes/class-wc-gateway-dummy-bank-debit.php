@@ -44,6 +44,10 @@ class WC_Gateway_Dummy_Bank_Debit extends WC_Gateway_Dummy {
 		// Pre-Orders is not supported: a bank debit has no payment to take upon release.
 		$this->supports = array_values( array_diff( $this->supports, array( 'pre-orders' ) ) );
 		remove_action( 'wc_pre_orders_process_pre_order_completion_payment_' . $this->id, array( $this, 'process_pre_order_release_payment' ), 10 );
+
+		// One setting hides both Dummy gateways: the one on the Dummy Payment gateway.
+		$card_gateway_settings          = get_option( 'woocommerce_dummy_settings' );
+		$this->hide_for_non_admin_users = is_array( $card_gateway_settings ) && isset( $card_gateway_settings['hide_for_non_admin_users'] ) ? $card_gateway_settings['hide_for_non_admin_users'] : 'no';
 	}
 
 	/**
@@ -51,6 +55,9 @@ class WC_Gateway_Dummy_Bank_Debit extends WC_Gateway_Dummy {
 	 */
 	public function init_form_fields() {
 		parent::init_form_fields();
+
+		// The Dummy Payment gateway's setting hides this gateway too.
+		unset( $this->form_fields['hide_for_non_admin_users'] );
 
 		// Disabled by default, so an update does not add a payment method to a store's checkout.
 		$this->form_fields['enabled']['default']     = 'no';
@@ -60,7 +67,7 @@ class WC_Gateway_Dummy_Bank_Debit extends WC_Gateway_Dummy {
 		$this->form_fields['settlement_delay']       = array(
 			'title'             => __( 'Settlement delay', 'woocommerce-gateway-dummy' ),
 			'type'              => 'number',
-			'description'       => __( 'Seconds before a payment that settles by itself is confirmed or rejected.', 'woocommerce-gateway-dummy' ),
+			'description'       => __( 'Seconds before a payment that settles by itself is confirmed.', 'woocommerce-gateway-dummy' ),
 			'default'           => '180',
 			'desc_tip'          => true,
 			'custom_attributes' => array(

@@ -32,7 +32,7 @@ class WC_Gateway_Dummy_CLI_Instrument {
 	/**
 	 * Lists the test instruments and what each does with a payment.
 	 *
-	 * An outcome is `success`, `requires_action` (the shopper must approve the payment), `processing` (a bank debit waits to be confirmed or rejected) or an error code that fails the payment, such as `insufficient_funds`.
+	 * An outcome is `success`, `requires_action` (the shopper must approve the payment), `processing` (a bank debit waits to be confirmed or rejected) or an error code that fails the payment, such as `generic_decline`.
 	 *
 	 * ## OPTIONS
 	 *
@@ -62,7 +62,7 @@ class WC_Gateway_Dummy_CLI_Instrument {
 	 * * authenticated: the outcome after the shopper approved a `requires_action` payment (`payment authenticate --result=approve`).
 	 * * off_session: the outcome with the shopper absent (`payment charge`, a renewal), unless the saved payment method overrides it.
 	 * * setup: the outcome with the shopper present and nothing due (an order total of zero), when the payment method is only saved.
-	 * * settlement: bank accounts only. `manual`: a processing payment waits for `payment confirm` or `payment reject`. `success` or an error code: it settles by itself with that outcome after the gateway's settlement delay.
+	 * * settlement: bank accounts only. `manual`: a processing payment waits for `payment confirm` or `payment reject`. `success`: it confirms by itself after the gateway's settlement delay.
 	 *
 	 * ## EXAMPLES
 	 *

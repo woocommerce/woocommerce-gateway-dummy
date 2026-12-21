@@ -29,7 +29,8 @@ class WC_Gateway_Dummy extends WC_Payment_Gateway {
 	protected $instructions;
 
 	/**
-	 * The "Hide at checkout for non-admin users" setting: `yes` or `no`.
+	 * The "Hide at checkout for non-admin users" setting: `yes` or `no`. Both
+	 * Dummy gateways read the one on the Dummy Payment gateway.
 	 *
 	 * @var string
 	 */
@@ -112,9 +113,10 @@ class WC_Gateway_Dummy extends WC_Payment_Gateway {
 				'default' => 'yes',
 			),
 			'hide_for_non_admin_users' => array(
-				'type'    => 'checkbox',
-				'label'   => __( 'Hide at checkout for non-admin users', 'woocommerce-gateway-dummy' ),
-				'default' => 'no',
+				'type'        => 'checkbox',
+				'label'       => __( 'Hide at checkout for non-admin users', 'woocommerce-gateway-dummy' ),
+				'description' => __( 'Hides Dummy Payment and Dummy Bank Debit, and the payment methods saved with them.', 'woocommerce-gateway-dummy' ),
+				'default'     => 'no',
 			),
 			'title'                    => array(
 				'title'       => __( 'Title', 'woocommerce-gateway-dummy' ),
@@ -145,8 +147,9 @@ class WC_Gateway_Dummy extends WC_Payment_Gateway {
 	}
 
 	/**
-	 * Whether the gateway is hidden from the current visitor: its "Hide at checkout
-	 * for non-admin users" setting is on and the visitor is not an administrator.
+	 * Whether the gateway is hidden from the current visitor: the Dummy Payment
+	 * gateway's "Hide at checkout for non-admin users" setting is on and the
+	 * visitor is not an administrator.
 	 *
 	 * @return bool
 	 */
@@ -489,11 +492,7 @@ class WC_Gateway_Dummy extends WC_Payment_Gateway {
 			WC_Gateway_Dummy_Instruments::get_outcome_label( $instrument['setup'] ),
 		);
 
-		// Names a tester types that no label spells out. They are the same in every language.
-		if ( 'american express' === $instrument['brand'] ) {
-			$keywords[] = 'amex';
-		}
-
+		// A name a tester types that no label spells out. It is the same in every language.
 		if ( 'authentication' === $instrument['group'] ) {
 			$keywords[] = '3ds 3d secure';
 		}

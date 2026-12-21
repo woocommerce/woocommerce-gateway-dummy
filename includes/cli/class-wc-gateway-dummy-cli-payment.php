@@ -42,21 +42,21 @@ if ( ! defined( 'ABSPATH' ) ) {
  * * order_status: the WooCommerce order status, without the `wc-` prefix.
  * * status: the payment status, see above.
  * * instrument_id: the test instrument of the last payment.
- * * error_code: why the last payment failed, such as `insufficient_funds`. Empty unless `status` is `failed`.
+ * * error_code: why the last payment failed, such as `generic_decline`. Empty unless `status` is `failed`.
  * * transaction_id: `dummy_` and a random id once the order is paid.
  * * token_id: the saved payment method on the order, or 0. `charge` pays with it.
  *
  * ## EXAMPLES
  *
  *     # A card payment that needs the shopper's approval, then the approval.
- *     $ wp dummy-gateway payment pay 123 --instrument=4000000000003220 --format=json
- *     {"order_id":123,"order_status":"pending","status":"requires_action","instrument_id":"4000000000003220","error_code":"","transaction_id":"","token_id":0}
+ *     $ wp dummy-gateway payment pay 123 --instrument=4000002500003155 --format=json
+ *     {"order_id":123,"order_status":"pending","status":"requires_action","instrument_id":"4000002500003155","error_code":"","transaction_id":"","token_id":0}
  *     $ wp dummy-gateway payment authenticate 123 --result=approve --format=json
- *     {"order_id":123,"order_status":"processing","status":"succeeded","instrument_id":"4000000000003220","error_code":"","transaction_id":"dummy_x7k2m9q4w1e8r5t3","token_id":0}
+ *     {"order_id":123,"order_status":"processing","status":"succeeded","instrument_id":"4000002500003155","error_code":"","transaction_id":"dummy_x7k2m9q4w1e8r5t3","token_id":0}
  *
  *     # A renewal that declines, read with jq.
  *     $ wp dummy-gateway payment charge 124 --format=json | jq -r '.status + " " + .error_code'
- *     failed insufficient_funds
+ *     failed generic_decline
  */
 class WC_Gateway_Dummy_CLI_Payment {
 
@@ -88,7 +88,7 @@ class WC_Gateway_Dummy_CLI_Payment {
 	 * ## EXAMPLES
 	 *
 	 *     $ wp dummy-gateway payment get 123 --format=json
-	 *     {"order_id":123,"order_status":"failed","status":"failed","instrument_id":"4000000000009995","error_code":"insufficient_funds","transaction_id":"","token_id":45}
+	 *     {"order_id":123,"order_status":"failed","status":"failed","instrument_id":"4000000000000002","error_code":"generic_decline","transaction_id":"","token_id":45}
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -147,7 +147,7 @@ class WC_Gateway_Dummy_CLI_Payment {
 	 * : Id of an order whose Dummy payment is `processing`.
 	 *
 	 * [--error-code=<error_code>]
-	 * : Why the bank rejects the payment: `insufficient_funds`, `debit_not_authorized` or `account_closed`.
+	 * : Why the bank rejects the payment: `insufficient_funds` or `debit_not_authorized`.
 	 * ---
 	 * default: insufficient_funds
 	 * ---
@@ -164,8 +164,8 @@ class WC_Gateway_Dummy_CLI_Payment {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     $ wp dummy-gateway payment reject 125 --error-code=account_closed --format=json
-	 *     {"order_id":125,"order_status":"failed","status":"failed","instrument_id":"DE89370400440532013000","error_code":"account_closed","transaction_id":"","token_id":0}
+	 *     $ wp dummy-gateway payment reject 125 --error-code=debit_not_authorized --format=json
+	 *     {"order_id":125,"order_status":"failed","status":"failed","instrument_id":"DE89370400440532013000","error_code":"debit_not_authorized","transaction_id":"","token_id":0}
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -192,7 +192,7 @@ class WC_Gateway_Dummy_CLI_Payment {
 	/**
 	 * Approves or fails the authentication a payment waits for.
 	 *
-	 * It is what the shopper does on the simulated bank page. `approve` applies the `authenticated` outcome of the test instrument, which is a decline for some cards. `fail` fails the order with `authentication_failed`. Refuses unless the payment status is `requires_action`.
+	 * It is what the shopper does on the simulated bank page. `approve` applies the `authenticated` outcome of the test instrument. `fail` fails the order with `authentication_failed`. Refuses unless the payment status is `requires_action`.
 	 *
 	 * ## OPTIONS
 	 *
@@ -215,7 +215,7 @@ class WC_Gateway_Dummy_CLI_Payment {
 	 * ## EXAMPLES
 	 *
 	 *     $ wp dummy-gateway payment authenticate 123 --result=fail --format=json
-	 *     {"order_id":123,"order_status":"failed","status":"failed","instrument_id":"4000000000003220","error_code":"authentication_failed","transaction_id":"","token_id":0}
+	 *     {"order_id":123,"order_status":"failed","status":"failed","instrument_id":"4000002500003155","error_code":"authentication_failed","transaction_id":"","token_id":0}
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -258,9 +258,9 @@ class WC_Gateway_Dummy_CLI_Payment {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     # A renewal on a saved card whose override is insufficient_funds.
+	 *     # A renewal on a saved card whose override is generic_decline.
 	 *     $ wp dummy-gateway payment charge 124 --format=json
-	 *     {"order_id":124,"order_status":"failed","status":"failed","instrument_id":"4242424242424242","error_code":"insufficient_funds","transaction_id":"","token_id":45}
+	 *     {"order_id":124,"order_status":"failed","status":"failed","instrument_id":"4242424242424242","error_code":"generic_decline","transaction_id":"","token_id":45}
 	 *
 	 *     # Retry after the override was removed: the same order can be charged again.
 	 *     $ wp dummy-gateway token update 45 --off-session-outcome=
@@ -343,11 +343,11 @@ class WC_Gateway_Dummy_CLI_Payment {
 	 * ## EXAMPLES
 	 *
 	 *     # A card that is declined.
-	 *     $ wp dummy-gateway payment pay 123 --instrument=4000000000009995 --format=json
-	 *     {"order_id":123,"order_status":"failed","status":"failed","instrument_id":"4000000000009995","error_code":"insufficient_funds","transaction_id":"","token_id":0}
+	 *     $ wp dummy-gateway payment pay 123 --instrument=4000000000000002 --format=json
+	 *     {"order_id":123,"order_status":"failed","status":"failed","instrument_id":"4000000000000002","error_code":"generic_decline","transaction_id":"","token_id":0}
 	 *
 	 *     # Succeeds now, is saved, and fails on renewals.
-	 *     $ wp dummy-gateway payment pay 123 --instrument=4242424242424242 --save --off-session-outcome=insufficient_funds
+	 *     $ wp dummy-gateway payment pay 123 --instrument=4242424242424242 --save --off-session-outcome=generic_decline
 	 *
 	 *     # A card that needs the shopper's approval, approved in the same command.
 	 *     $ wp dummy-gateway payment pay 123 --instrument=4000002760003184 --save --authenticate=approve

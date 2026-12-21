@@ -21,14 +21,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * ## OFF-SESSION OUTCOMES
  *
- * For a card: `success`, `generic_decline`, `insufficient_funds`, `lost_card`, `stolen_card`, `expired_card`, `incorrect_cvc`, `processing_error`, `card_velocity_exceeded`, `authentication_required`.
+ * For a card: `success`, `generic_decline`, `lost_card`, `authentication_required`.
  *
- * For a bank account: `processing`, `insufficient_funds`, `debit_not_authorized`, `account_closed`.
+ * For a bank account: `processing`, `insufficient_funds`, `debit_not_authorized`.
  *
  * ## EXAMPLES
  *
  *     # A saved card for customer 2 whose renewals fail. Prints the token id.
- *     $ wp dummy-gateway token create --user-id=2 --instrument=4242424242424242 --off-session-outcome=insufficient_funds --porcelain
+ *     $ wp dummy-gateway token create --user-id=2 --instrument=4242424242424242 --off-session-outcome=generic_decline --porcelain
  *     45
  *
  *     # Decline the next two renewals, then follow the rules above again.
@@ -217,7 +217,7 @@ class WC_Gateway_Dummy_CLI_Token {
 	 *
 	 *     # What the next payments with the shopper absent will do.
 	 *     $ wp dummy-gateway token get 45 --format=json | jq -c '{instrument_id, off_session_outcome, next_outcomes}'
-	 *     {"instrument_id":"4242424242424242","off_session_outcome":"insufficient_funds","next_outcomes":["generic_decline"]}
+	 *     {"instrument_id":"4242424242424242","off_session_outcome":"generic_decline","next_outcomes":["lost_card"]}
 	 *
 	 * @param array $args       Positional arguments.
 	 * @param array $assoc_args Associative arguments.
@@ -258,7 +258,7 @@ class WC_Gateway_Dummy_CLI_Token {
 	 * ## EXAMPLES
 	 *
 	 *     # Decline twice, then succeed: the standard retry test.
-	 *     $ wp dummy-gateway token update 45 --off-session-outcome= --next-outcomes=generic_decline,insufficient_funds
+	 *     $ wp dummy-gateway token update 45 --off-session-outcome= --next-outcomes=generic_decline,generic_decline
 	 *
 	 *     # Renewals fail because the bank wants the customer's approval.
 	 *     $ wp dummy-gateway token update 45 --off-session-outcome=authentication_required

@@ -33,11 +33,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     $ wp dummy-gateway payment pay 123 --instrument=4242424242424242 --save
  *
  *     # 3. Make renewals with the saved card (token 45) fail.
- *     $ wp dummy-gateway token update 45 --off-session-outcome=insufficient_funds
+ *     $ wp dummy-gateway token update 45 --off-session-outcome=generic_decline
  *
  *     # 4. Charge renewal order 124 with the shopper absent, as a renewal does.
  *     $ wp dummy-gateway payment charge 124 --format=json
- *     {"order_id":124,"order_status":"failed","status":"failed","instrument_id":"4242424242424242","error_code":"insufficient_funds","transaction_id":"","token_id":45}
+ *     {"order_id":124,"order_status":"failed","status":"failed","instrument_id":"4242424242424242","error_code":"generic_decline","transaction_id":"","token_id":45}
  *
  *     # 5. Confirm the bank debit of order 125, which is still processing.
  *     $ wp dummy-gateway payment confirm 125

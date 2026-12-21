@@ -2,14 +2,17 @@ const defaultConfig = require('@wordpress/scripts/config/webpack.config');
 const WooCommerceDependencyExtractionWebpackPlugin = require('@woocommerce/dependency-extraction-webpack-plugin');
 const path = require('path');
 
+// The JSX runtime is the one WordPress loads (6.6 and later), not a bundled copy.
 const wcDepMap = {
 	'@woocommerce/blocks-registry': ['wc', 'wcBlocksRegistry'],
-	'@woocommerce/settings'       : ['wc', 'wcSettings']
+	'@woocommerce/settings'       : ['wc', 'wcSettings'],
+	'react/jsx-runtime'           : 'ReactJSXRuntime'
 };
 
 const wcHandleMap = {
 	'@woocommerce/blocks-registry': 'wc-blocks-registry',
-	'@woocommerce/settings'       : 'wc-settings'
+	'@woocommerce/settings'       : 'wc-settings',
+	'react/jsx-runtime'           : 'react-jsx-runtime'
 };
 
 const requestToExternal = (request) => {

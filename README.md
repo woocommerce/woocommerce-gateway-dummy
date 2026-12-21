@@ -34,7 +34,7 @@ The plugin adds two payment methods. Each is its own WooCommerce gateway with it
 
 **Dummy Payment** behaves like a card gateway. A payment succeeds, is declined, or sends the shopper to a simulated bank page for approval (3D Secure).
 
-**Dummy Bank Debit** behaves like a bank debit. The order is put on hold while the payment is processing. The payment is confirmed or rejected later, by hand or by itself.
+**Dummy Bank Debit** behaves like a bank debit. The order is put on hold while the payment is processing. The payment is confirmed or rejected later by hand, or confirmed by itself.
 
 Dummy Bank Debit ships disabled, so that updating the plugin does not add a payment method to a store's checkout. Enable it in the payment settings, or with WP-CLI:
 
@@ -47,15 +47,15 @@ Settings of both gateways:
 | Setting | What it does |
 |---|---|
 | Enable/Disable | Turns the payment method on or off. |
-| Hide at checkout for non-admin users | Offers the payment method to administrators only. Other visitors do not see it on the checkout, the order payment page or **Add payment method**. Renewal payments still reach it. See [Compatibility notes](#compatibility-notes). |
+| Hide at checkout for non-admin users | Shows both Dummy payment methods (Dummy Payment and Dummy Bank Debit), and the payment methods saved with them, to administrators only. The setting is on the Dummy Payment gateway only. Other visitors do not see either gateway on the checkout, the order payment page or **Add payment method**, and their saved payment methods of them are not listed at checkout or in **My account > Payment methods**. Renewal payments still reach it. See [Compatibility notes](#compatibility-notes). |
 | Title, Description | What the shopper sees at checkout. |
 | Payment result | `Success`: each payment follows the test instrument selected for it. `Failure`: every payment fails, whatever the instrument. |
 
-Dummy Bank Debit has one more setting: **Settlement delay**, the number of seconds before a payment that settles by itself is confirmed or rejected. The default is 180.
+Dummy Bank Debit has one more setting: **Settlement delay**, the number of seconds before a payment that settles by itself is confirmed. The default is 180.
 
 ## Test instruments
 
-A test instrument is a card number or an IBAN from a fixed list. Its id is the number itself. Shoppers pick one from a list at checkout; nothing is typed.
+A test instrument is a card number or an IBAN from a fixed list of six cards and two bank accounts. Its id is the number itself. Shoppers pick one from a list at checkout; nothing is typed.
 
 The numbers are the test numbers Stripe publishes at [docs.stripe.com/testing](https://docs.stripe.com/testing). They are reused because many testers already know them. This plugin is not affiliated with Stripe and never contacts it.
 
@@ -76,54 +76,36 @@ An outcome is one of:
 - `success`: the order is paid.
 - `requires_action`: the shopper must approve the payment on the simulated bank page.
 - `processing`: the order is put on hold until the payment is confirmed or rejected.
-- an error code: the order fails. The codes are `generic_decline`, `insufficient_funds`, `lost_card`, `stolen_card`, `expired_card`, `incorrect_cvc`, `processing_error`, `card_velocity_exceeded`, `authentication_required`, `authentication_failed`, `debit_not_authorized`, `account_closed` and `bank_account_unusable`.
+- an error code: the order fails. The codes are `generic_decline`, `lost_card`, `authentication_required` and `authentication_failed` for cards, and `insufficient_funds` and `debit_not_authorized` for bank accounts.
+
+`lost_card` stands for a hard decline that real processors advise not to retry, and `generic_decline` for one that can be retried; the gateway reports only the error code.
 
 ### Cards that succeed
 
-Each of these succeeds when the shopper is present, on renewal and when nothing is due. The first one is the default card.
+Each of these succeeds when the shopper is present, on renewal and when nothing is due. The first one is the default card. The second brand tells two saved cards apart.
 
 | Number | Name | `brand` |
 |---|---|---|
 | `4242424242424242` | Visa | `visa` |
-| `4000056655665556` | Visa (debit) | `visa` |
 | `5555555555554444` | Mastercard | `mastercard` |
-| `5200828282828210` | Mastercard (debit) | `mastercard` |
-| `378282246310005` | American Express | `american express` |
-| `6011111111111117` | Discover | `discover` |
-| `3056930009020004` | Diners Club | `diners` |
-| `3566002020360505` | JCB | `jcb` |
-| `6200000000000005` | UnionPay | `unionpay` |
 
 ### Cards that are declined
 
-All are Visa cards.
+Both are Visa cards. A declined card is never saved.
 
 | Number | Name | Shopper present | On renewal | Nothing due |
 |---|---|---|---|---|
 | `4000000000000002` | Generic decline | `generic_decline` | `generic_decline` | `generic_decline` |
-| `4000000000009995` | Insufficient funds | `insufficient_funds` | `insufficient_funds` | `insufficient_funds` |
 | `4000000000009987` | Lost card | `lost_card` | `lost_card` | `lost_card` |
-| `4000000000009979` | Stolen card | `stolen_card` | `stolen_card` | `stolen_card` |
-| `4000000000000069` | Expired card | `expired_card` | `expired_card` | `expired_card` |
-| `4000000000000127` | Incorrect CVC | `incorrect_cvc` | `incorrect_cvc` | `incorrect_cvc` |
-| `4000000000000119` | Processing error | `processing_error` | `processing_error` | `processing_error` |
-| `4000000000006975` | Velocity limit exceeded | `card_velocity_exceeded` | `card_velocity_exceeded` | `card_velocity_exceeded` |
-| `4000000000000341` | Decline after attaching | `generic_decline` | `generic_decline` | `success` |
-
-"Decline after attaching" is accepted when nothing is due, so it can be saved, and is declined on every payment after that.
 
 ### Cards that need authentication
 
-All are Visa cards.
+Both are Visa cards.
 
 | Number | Name | Shopper present | After approval | On renewal | Nothing due |
 |---|---|---|---|---|---|
 | `4000002500003155` | Authenticate unless set up | `requires_action` | `success` | `success` | `requires_action` |
 | `4000002760003184` | Always authenticate | `requires_action` | `success` | `authentication_required` | `requires_action` |
-| `4000003800000446` | Already set up | `requires_action` | `success` | `success` | `success` |
-| `4000000000003220` | 3D Secure required | `requires_action` | `success` | `success` | `requires_action` |
-| `4000008400001629` | 3D Secure required, then declined | `requires_action` | `generic_decline` | `generic_decline` | `requires_action` |
-| `4000008260003178` | Authenticate, then insufficient funds | `requires_action` | `insufficient_funds` | `insufficient_funds` | `requires_action` |
 
 "Always authenticate" is the card for testing a renewal that fails because the bank wants the customer's approval.
 
@@ -135,20 +117,19 @@ The first one is the default bank account.
 |---|---|---|---|---|---|
 | `DE89370400440532013000` | Confirmed by hand | `processing` | `processing` | `success` | `manual` |
 | `DE08370400440532013003` | Succeeds by itself | `processing` | `processing` | `success` | `success` |
-| `DE78370400440532013004` | Fails by itself | `processing` | `processing` | `success` | `insufficient_funds` |
-| `DE84370400440000454545` | Mandate revoked | `processing` | `debit_not_authorized` | `success` | `manual` |
-| `DE18370400440000066666` | Unusable account | `bank_account_unusable` | `bank_account_unusable` | `bank_account_unusable` | (none) |
 
-Settlement `manual` means the payment waits until someone confirms or rejects it. Any other value is applied by itself after the settlement delay.
+Settlement `manual` means the payment waits until someone confirms or rejects it. `success` means the payment is confirmed by itself after the settlement delay.
 
 `wp dummy-gateway instrument list` prints the same list from the code.
+
+A renewal that fails for another reason needs no card of its own: the **Renewal payments** choice sets what renewals do for any saved card or bank account. See [Renewal payments](#renewal-payments).
 
 ## At checkout
 
 The payment fields are the same on the Checkout block, the classic checkout, the order payment page and **My account > Payment methods > Add payment method**. They show:
 
 - A **Test mode** label with "No real payment is taken."
-- **Test card** (or **Test bank account**): the instrument to pay with. The list is grouped into Succeeds, Declined and Needs authentication, and marks each instrument as Succeeds, Declined, Needs approval or Pending. Its search field finds an instrument by the start of any word of its brand, description or outcome ("visa", "amex", "declin", "3ds", "authentication") and by its digits ("4242").
+- **Test card** (or **Test bank account**): the instrument to pay with. The list is grouped into Succeeds, Declined and Needs authentication, and marks each instrument as Succeeds, Declined, Needs approval or Pending. Its search field finds an instrument by the start of any word of its brand, description or outcome ("visa", "master", "declin", "3ds", "authentication") and by its digits ("4242").
 - **Renewal payments**: what later payments with this payment method do when the customer is not present. "Same as the card" (or "Same as the bank account") keeps the instrument's own renewal outcome. Any other choice is stored with the saved payment method as an override. This is how you set up "works at checkout, fails on renewal" in one step.
 - Two sentences, **Now** and **On renewals**, that say in words what the current selection will do. They update when the selection changes.
 - The checkbox to save the payment method, for a logged-in shopper.
@@ -177,7 +158,7 @@ The instrument's `setup` outcome decides. `success` and `requires_action` both s
 
 ### When a payment fails
 
-The shopper sees "Payment failed" with the reason, for example "Payment failed: Insufficient funds." When the **Payment result** setting forced the failure, the message names the setting instead, so a card marked "Succeeds" does not look broken. The order becomes `failed` and gets an order note with the reason, the error code and the test instrument. The shopper can pay again.
+The shopper sees "Payment failed" with the reason, for example "Payment failed: Generic decline." When the **Payment result** setting forced the failure, the message names the setting instead, so a card marked "Succeeds" does not look broken. The order becomes `failed` and gets an order note with the reason, the error code and the test instrument. The shopper can pay again.
 
 ### When nothing is due
 
@@ -204,8 +185,8 @@ Where each can be set:
 
 Choices for an override or a queued outcome:
 
-- Card: `success`, `generic_decline`, `insufficient_funds`, `lost_card`, `stolen_card`, `expired_card`, `incorrect_cvc`, `processing_error`, `card_velocity_exceeded`, `authentication_required`.
-- Bank account: `processing`, `insufficient_funds`, `debit_not_authorized`, `account_closed`.
+- Card: `success`, `generic_decline`, `lost_card`, `authentication_required`.
+- Bank account: `processing`, `insufficient_funds`, `debit_not_authorized`.
 
 What a renewal does to the order:
 
@@ -229,7 +210,7 @@ The page is titled "Approve this payment?" and shows the store, the order, the a
 
 | Choice | Result |
 |---|---|
-| **Approve payment** | The instrument's `authenticated` outcome applies. For most cards the order is paid and the shopper lands on the order-received page. For "3D Secure required, then declined" and "Authenticate, then insufficient funds" the payment is declined after the approval. |
+| **Approve payment** | The instrument's `authenticated` outcome applies: the order is paid and the shopper lands on the order-received page. |
 | **Fail authentication** | The order fails with `authentication_failed`. The shopper lands on the order payment page with the error and can pay again. |
 | **Return to the store without deciding** | Nothing changes. The order stays unpaid and can be paid later from its payment page. |
 
@@ -245,12 +226,12 @@ From WP-CLI, `payment authenticate` does what the shopper does on this page.
 2. The order becomes `on-hold`. The payment method is saved at this point if saving was asked for or required. The shopper lands on the order-received page.
 3. The payment is settled:
    - **Confirmed**: the order is paid and gets a transaction id.
-   - **Rejected**: the order fails with `insufficient_funds`, `debit_not_authorized` or `account_closed`.
+   - **Rejected**: the order fails with `insufficient_funds` or `debit_not_authorized`.
 
 Who settles it depends on the bank account:
 
-- "Confirmed by hand" and "Mandate revoked" wait. Confirm or reject the payment in the Dummy payment box on the order screen, or with `wp dummy-gateway payment confirm` / `payment reject`.
-- "Succeeds by itself" and "Fails by itself" settle after the **Settlement delay** of the gateway. The delay is read when the payment starts processing. You can still confirm or reject such a payment by hand first; its scheduled settlement is then cancelled.
+- "Confirmed by hand" waits. Confirm or reject the payment in the Dummy payment box on the order screen, or with `wp dummy-gateway payment confirm` / `payment reject`.
+- "Succeeds by itself" is confirmed after the **Settlement delay** of the gateway. The delay is read when the payment starts processing. You can still confirm or reject such a payment by hand first; its scheduled settlement is then cancelled.
 
 A payment is settled once. Confirming or rejecting a payment that is no longer processing is refused and changes nothing. So is settling a payment whose order was moved on by hand: the order must still be `on-hold`, `pending`, `failed` or `cancelled`, the statuses WooCommerce completes a payment from.
 
@@ -265,7 +246,7 @@ wp action-scheduler action run <action id>
 
 The first value of `args` is the order id, the second the outcome.
 
-Renewals follow the same flow: a renewal on a saved bank account puts the renewal order on hold until the payment is confirmed or rejected. "Mandate revoked" pays the first order and is rejected on every renewal with `debit_not_authorized`.
+Renewals follow the same flow: a renewal on a saved bank account puts the renewal order on hold until the payment is confirmed or rejected. To reject a renewal at once, without the time on hold, set the **Renewal payments** choice of the saved bank account to `insufficient_funds` or `debit_not_authorized`.
 
 ## The "Dummy payment" box on the order screen
 
@@ -277,7 +258,7 @@ The edit screen of an order paid with a Dummy payment method has a **Dummy payme
 - **Transaction**: the transaction id of a paid order.
 - **Settle this payment**, only while the payment is processing and the order can still be paid:
   - **Confirm payment** marks the order paid.
-  - **Reject payment** fails the order with the reason selected above the button: Insufficient funds, Debit not authorized or Account closed.
+  - **Reject payment** fails the order with the reason selected above the button: Insufficient funds or Debit not authorized.
 - **Saved payment method**, when the order has one: its name and its payment token id.
 - **Queued for the next renewals**, when the saved payment method has queued outcomes.
 - **Renewal payments** with an **Update** button: changes the renewal override of the saved payment method. A line under the list says what the instrument does on its own.
@@ -356,13 +337,13 @@ Pays an order as if the shopper were present. It does what the checkout and the 
 - The order must be `pending` or `failed`. A card pays a `dummy` order, a bank account a `dummy_bank_debit` order.
 
 ```bash
-$ wp dummy-gateway payment pay 123 --instrument=4000000000009995 --format=json
-{"order_id":123,"order_status":"failed","status":"failed","instrument_id":"4000000000009995","error_code":"insufficient_funds","transaction_id":"","token_id":0}
+$ wp dummy-gateway payment pay 123 --instrument=4000000000000002 --format=json
+{"order_id":123,"order_status":"failed","status":"failed","instrument_id":"4000000000000002","error_code":"generic_decline","transaction_id":"","token_id":0}
 
-$ wp dummy-gateway payment pay 123 --instrument=4000000000003220 --format=json
-{"order_id":123,"order_status":"pending","status":"requires_action","instrument_id":"4000000000003220","error_code":"","transaction_id":"","token_id":0}
+$ wp dummy-gateway payment pay 123 --instrument=4000002500003155 --format=json
+{"order_id":123,"order_status":"pending","status":"requires_action","instrument_id":"4000002500003155","error_code":"","transaction_id":"","token_id":0}
 
-$ wp dummy-gateway payment pay 123 --instrument=4242424242424242 --save --off-session-outcome=insufficient_funds --format=json
+$ wp dummy-gateway payment pay 123 --instrument=4242424242424242 --save --off-session-outcome=generic_decline --format=json
 {"order_id":123,"order_status":"processing","status":"succeeded","instrument_id":"4242424242424242","error_code":"","transaction_id":"dummy_x7k2m9q4w1e8r5t3","token_id":45}
 ```
 
@@ -378,7 +359,7 @@ When the Subscriptions Engine is active, the charge goes through its payment req
 
 ```bash
 $ wp dummy-gateway payment charge 124 --format=json
-{"order_id":124,"order_status":"failed","status":"failed","instrument_id":"4242424242424242","error_code":"insufficient_funds","transaction_id":"","token_id":45}
+{"order_id":124,"order_status":"failed","status":"failed","instrument_id":"4242424242424242","error_code":"generic_decline","transaction_id":"","token_id":45}
 ```
 
 ### `payment authenticate`
@@ -391,7 +372,7 @@ wp dummy-gateway payment authenticate <order_id> --result=<result> [--format=<fo
 
 ```bash
 $ wp dummy-gateway payment authenticate 123 --result=fail --format=json
-{"order_id":123,"order_status":"failed","status":"failed","instrument_id":"4000000000003220","error_code":"authentication_failed","transaction_id":"","token_id":0}
+{"order_id":123,"order_status":"failed","status":"failed","instrument_id":"4000002500003155","error_code":"authentication_failed","transaction_id":"","token_id":0}
 ```
 
 ### `payment confirm` and `payment reject`
@@ -401,20 +382,20 @@ wp dummy-gateway payment confirm <order_id> [--format=<format>]
 wp dummy-gateway payment reject <order_id> [--error-code=<error_code>] [--format=<format>]
 ```
 
-Settle a payment that is `processing`. `--error-code` is `insufficient_funds` (the default), `debit_not_authorized` or `account_closed`. The order must be `on-hold`, `pending`, `failed` or `cancelled`: an order that was moved to Processing or Completed by hand is refused. A settlement that is still scheduled for the payment is cancelled.
+Settle a payment that is `processing`. `--error-code` is `insufficient_funds` (the default) or `debit_not_authorized`. The order must be `on-hold`, `pending`, `failed` or `cancelled`: an order that was moved to Processing or Completed by hand is refused. A settlement that is still scheduled for the payment is cancelled.
 
 ```bash
 $ wp dummy-gateway payment confirm 125 --format=json
 {"order_id":125,"order_status":"processing","status":"succeeded","instrument_id":"DE89370400440532013000","error_code":"","transaction_id":"dummy_p3o9i8u7y6t5r4e2","token_id":0}
 
-$ wp dummy-gateway payment reject 126 --error-code=account_closed --format=json
-{"order_id":126,"order_status":"failed","status":"failed","instrument_id":"DE89370400440532013000","error_code":"account_closed","transaction_id":"","token_id":0}
+$ wp dummy-gateway payment reject 126 --error-code=debit_not_authorized --format=json
+{"order_id":126,"order_status":"failed","status":"failed","instrument_id":"DE89370400440532013000","error_code":"debit_not_authorized","transaction_id":"","token_id":0}
 ```
 
 ### The token object
 
 ```json
-{"id":45,"user_id":2,"gateway_id":"dummy","type":"card","instrument_id":"4242424242424242","last4":"4242","off_session_outcome":"insufficient_funds","next_outcomes":["generic_decline"],"is_default":true,"display_name":"Visa ending in 4242 (expires 12/29)"}
+{"id":45,"user_id":2,"gateway_id":"dummy","type":"card","instrument_id":"4242424242424242","last4":"4242","off_session_outcome":"generic_decline","next_outcomes":["lost_card"],"is_default":true,"display_name":"Visa ending in 4242 (expires 12/29)"}
 ```
 
 | Field | Meaning |
@@ -471,8 +452,8 @@ Pass at least one option. An option that is not passed leaves its value alone.
 All values are checked before anything is written, so a refused update changes nothing.
 
 ```bash
-$ wp dummy-gateway token update 45 --next-outcomes=generic_decline,insufficient_funds --format=json | jq -c .next_outcomes
-["generic_decline","insufficient_funds"]
+$ wp dummy-gateway token update 45 --next-outcomes=generic_decline,lost_card --format=json | jq -c .next_outcomes
+["generic_decline","lost_card"]
 ```
 
 ### `instrument list`
@@ -500,8 +481,8 @@ Error: The payment of order 556 cannot be confirmed: its payment status is "succ
 Error: The payment of order 557 cannot be confirmed: its payment status is "processing", but its order status is "processing". WooCommerce completes a payment only for an order that is "pending", "failed", "on-hold" or "cancelled".
 Error: Pass exactly one of --instrument=<id> and --token=<id>.
 Error: Order 574 was not paid. Test instrument "DE89370400440532013000" cannot be used with the "dummy" payment method.
-Error: "nope" does not reject a payment. Choices for --error-code: insufficient_funds, debit_not_authorized, account_closed.
-Error: Token 158 was not updated. "processing" is not an off-session outcome. Choices: success, generic_decline, insufficient_funds, lost_card, stolen_card, expired_card, incorrect_cvc, processing_error, card_velocity_exceeded, authentication_required.
+Error: "nope" does not reject a payment. Choices for --error-code: insufficient_funds, debit_not_authorized.
+Error: Token 158 was not updated. "processing" is not an off-session outcome. Choices: success, generic_decline, lost_card, authentication_required.
 Error: "999999" is not the id of an order.
 ```
 
@@ -537,19 +518,19 @@ FIRST=$(new_order dummy)
 TOKEN=$(wp dummy-gateway payment pay "$FIRST" --instrument=4242424242424242 --save --format=json | jq .token_id)
 
 # The next renewal is declined once. After that the card succeeds again.
-wp dummy-gateway token update "$TOKEN" --next-outcomes=insufficient_funds
+wp dummy-gateway token update "$TOKEN" --next-outcomes=generic_decline
 
 RENEWAL=$(new_order dummy)
 add_token "$RENEWAL" "$TOKEN"
 
 wp dummy-gateway payment charge "$RENEWAL" --format=json | jq -r '.status + " " + .error_code'
-# failed insufficient_funds
+# failed generic_decline
 
 wp dummy-gateway payment charge "$RENEWAL" --format=json | jq -r '.status + " " + .order_status'
 # succeeded processing
 ```
 
-To decline several times, queue several outcomes: `--next-outcomes=generic_decline,insufficient_funds`.
+To decline several times, queue several outcomes: `--next-outcomes=generic_decline,generic_decline`.
 
 ### A renewal needs authentication and the customer pays it
 
@@ -619,36 +600,34 @@ wp dummy-gateway payment charge "$RENEWAL" --format=json | jq -r '.status + " " 
 # failed debit_not_authorized
 ```
 
-The "Mandate revoked" bank account (`DE84370400440000454545`) does the same without an override.
-
-### A card that worked at checkout expires later
+### A card that worked at checkout is reported lost later
 
 ```bash
 FIRST=$(new_order dummy)
 TOKEN=$(wp dummy-gateway payment pay "$FIRST" --instrument=4242424242424242 --save --format=json | jq .token_id)
 
-# Time passes: the card expires.
-wp dummy-gateway token update "$TOKEN" --off-session-outcome=expired_card
+# Time passes: the card is reported lost.
+wp dummy-gateway token update "$TOKEN" --off-session-outcome=lost_card
 
 RENEWAL=$(new_order dummy)
 add_token "$RENEWAL" "$TOKEN"
 
 wp dummy-gateway payment charge "$RENEWAL" --format=json | jq -r '.status + " " + .error_code'
-# failed expired_card
+# failed lost_card
 
 # The customer pays the renewal order with a new card and saves it.
 wp dummy-gateway payment pay "$RENEWAL" --instrument=5555555555554444 --save --format=json | jq -r '.status + " " + (.token_id | tostring)'
 # succeeded <id of the new token>
 ```
 
-The override keeps the card usable when the customer is present. To make it fail everywhere, swap the instrument instead: `wp dummy-gateway token update "$TOKEN" --instrument=4000000000000069`.
+The override keeps the card usable when the customer is present. To make it fail everywhere, swap the instrument instead: `wp dummy-gateway token update "$TOKEN" --instrument=4000000000009987`.
 
 ### A card that works at checkout and fails on every renewal
 
 No WP-CLI is needed: at checkout, pick a card that succeeds and set **Renewal payments** to the failure you want. From WP-CLI:
 
 ```bash
-wp dummy-gateway payment pay "$(new_order dummy)" --instrument=4242424242424242 --save --off-session-outcome=insufficient_funds
+wp dummy-gateway payment pay "$(new_order dummy)" --instrument=4242424242424242 --save --off-session-outcome=generic_decline
 ```
 
 ### Cleaning up
@@ -733,7 +712,7 @@ Hooks of this plugin:
 - **The "Payment result" setting.** It existed before the test instruments and still works as an override. With `Failure`, every new payment of that gateway is declined with `generic_decline`: at checkout, on the order payment page, on **Add payment method** and on renewals. The order note and the shopper's error message say the setting caused it. Queued outcomes are not used up. Payments that already wait for approval or settlement are not affected. With `Success`, the instruments decide.
 - **Orders with no saved payment method.** A renewal for an order that has no Dummy payment token is paid with the default card and succeeds. This keeps subscriptions working that were bought before the gateway saved payment methods, and orders created by hand.
 - **Requests without the instrument field.** A checkout request that names no instrument pays with the default instrument of the gateway. For the card gateway that is a card that succeeds, so existing automated checkouts keep working.
-- **"Hide at checkout for non-admin users".** The setting hides a gateway where a visitor chooses a payment method: on both checkouts, on the order payment page and on **Add payment method**, together with the visitor's saved payment methods of that gateway. The gateway stays registered, so scheduled renewals, WP-CLI and cron reach it without a user. One consequence: a customer whose renewal with a hidden gateway fails cannot pay that order with it, because the order payment page does not offer it to them.
+- **"Hide at checkout for non-admin users".** The setting, on the Dummy Payment gateway, hides both Dummy gateways from every visitor who is not an administrator: on both checkouts, on the order payment page and on **Add payment method**. Their saved payment methods of those gateways are hidden with them, at checkout and in **My account > Payment methods**, also when they were saved before the setting was turned on. A request that names a hidden gateway or one of its saved payment methods is refused by WooCommerce as an invalid payment method. Only the display changes: the gateways stay registered and the payment tokens stay stored, so scheduled renewals, WP-CLI and cron keep charging them without a user, and the saved payment methods show again when the setting is turned off. One consequence: a customer whose renewal with a hidden gateway fails cannot pay that order with it, because the order payment page does not offer it to them.
 - **The order payment page preselects the default saved payment method.** WooCommerce preselects the customer's default saved payment method there. For a failed renewal order that may not be the one saved on the subscription. Check the selection before you pay when a scenario depends on the payment method.
 - **Missing build output.** The built scripts and styles are not in the repository. Without them the classic checkout still works, with plain select lists; and the Checkout block does not offer the Dummy payment methods. The order screen box needs no built files. See [Development](#development).
 - **WooCommerce Subscriptions.** The integration described above was not exercised with WooCommerce Subscriptions while these features were built. Treat it as untested and verify it on your setup.
@@ -744,7 +723,7 @@ Hooks of this plugin:
 - **Refunds.** The gateways do not declare the `refunds` feature. Refund an order by hand in WooCommerce.
 - **Disputes and chargebacks.**
 - **Changing a subscription's payment method.** The gateways declare the `subscription_payment_method_change_customer` and `subscription_payment_method_change_admin` features, but have no code of their own for those flows.
-- **Mandates.** A bank account has no mandate to accept, show or revoke. "Mandate revoked" is only an account whose renewals are rejected with `debit_not_authorized`.
+- **Mandates.** A bank account has no mandate to accept, show or revoke. The `debit_not_authorized` renewal outcome only rejects the payment.
 - **Typed card details.** There is no number, expiry or CVC field and no validation. Instruments come from the list.
 - **Approval outside an order.** No bank page is shown on **Add payment method**, and no renewal asks for approval.
 - **Separate authorization and capture, partial payments, payouts, fees, currencies and webhooks.** A payment covers the order total and reports through the order only.

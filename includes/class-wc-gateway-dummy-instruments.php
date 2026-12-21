@@ -40,8 +40,8 @@ class WC_Gateway_Dummy_Instruments {
 	 *
 	 * Outcome keys: `on_session` (shopper present, amount due), `authenticated`
 	 * (after an approved authentication), `off_session` (shopper absent), `setup`
-	 * (shopper present, nothing due) and `settlement` (bank accounts: `manual`,
-	 * `success` or an error code, applied when a processing payment settles by itself).
+	 * (shopper present, nothing due) and `settlement` (bank accounts: `manual`, or
+	 * `success` when a processing payment confirms by itself).
 	 *
 	 * @return array[]
 	 */
@@ -49,40 +49,19 @@ class WC_Gateway_Dummy_Instruments {
 		$instruments = array(
 			// Cards that succeed.
 			self::get_card( '4242424242424242', 'successful', 'visa', __( 'Visa', 'woocommerce-gateway-dummy' ), 'success', '', 'success', 'success' ),
-			self::get_card( '4000056655665556', 'successful', 'visa', __( 'Visa (debit)', 'woocommerce-gateway-dummy' ), 'success', '', 'success', 'success' ),
 			self::get_card( '5555555555554444', 'successful', 'mastercard', __( 'Mastercard', 'woocommerce-gateway-dummy' ), 'success', '', 'success', 'success' ),
-			self::get_card( '5200828282828210', 'successful', 'mastercard', __( 'Mastercard (debit)', 'woocommerce-gateway-dummy' ), 'success', '', 'success', 'success' ),
-			self::get_card( '378282246310005', 'successful', 'american express', __( 'American Express', 'woocommerce-gateway-dummy' ), 'success', '', 'success', 'success' ),
-			self::get_card( '6011111111111117', 'successful', 'discover', __( 'Discover', 'woocommerce-gateway-dummy' ), 'success', '', 'success', 'success' ),
-			self::get_card( '3056930009020004', 'successful', 'diners', __( 'Diners Club', 'woocommerce-gateway-dummy' ), 'success', '', 'success', 'success' ),
-			self::get_card( '3566002020360505', 'successful', 'jcb', __( 'JCB', 'woocommerce-gateway-dummy' ), 'success', '', 'success', 'success' ),
-			self::get_card( '6200000000000005', 'successful', 'unionpay', __( 'UnionPay', 'woocommerce-gateway-dummy' ), 'success', '', 'success', 'success' ),
 
 			// Cards that are declined.
 			self::get_card( '4000000000000002', 'declined', 'visa', __( 'Generic decline', 'woocommerce-gateway-dummy' ), 'generic_decline', '', 'generic_decline', 'generic_decline' ),
-			self::get_card( '4000000000009995', 'declined', 'visa', __( 'Insufficient funds', 'woocommerce-gateway-dummy' ), 'insufficient_funds', '', 'insufficient_funds', 'insufficient_funds' ),
 			self::get_card( '4000000000009987', 'declined', 'visa', __( 'Lost card', 'woocommerce-gateway-dummy' ), 'lost_card', '', 'lost_card', 'lost_card' ),
-			self::get_card( '4000000000009979', 'declined', 'visa', __( 'Stolen card', 'woocommerce-gateway-dummy' ), 'stolen_card', '', 'stolen_card', 'stolen_card' ),
-			self::get_card( '4000000000000069', 'declined', 'visa', __( 'Expired card', 'woocommerce-gateway-dummy' ), 'expired_card', '', 'expired_card', 'expired_card' ),
-			self::get_card( '4000000000000127', 'declined', 'visa', __( 'Incorrect CVC', 'woocommerce-gateway-dummy' ), 'incorrect_cvc', '', 'incorrect_cvc', 'incorrect_cvc' ),
-			self::get_card( '4000000000000119', 'declined', 'visa', __( 'Processing error', 'woocommerce-gateway-dummy' ), 'processing_error', '', 'processing_error', 'processing_error' ),
-			self::get_card( '4000000000006975', 'declined', 'visa', __( 'Velocity limit exceeded', 'woocommerce-gateway-dummy' ), 'card_velocity_exceeded', '', 'card_velocity_exceeded', 'card_velocity_exceeded' ),
-			self::get_card( '4000000000000341', 'declined', 'visa', __( 'Decline after attaching', 'woocommerce-gateway-dummy' ), 'generic_decline', '', 'generic_decline', 'success' ),
 
 			// Cards that need authentication.
 			self::get_card( '4000002500003155', 'authentication', 'visa', __( 'Authenticate unless set up', 'woocommerce-gateway-dummy' ), 'requires_action', 'success', 'success', 'requires_action' ),
 			self::get_card( '4000002760003184', 'authentication', 'visa', __( 'Always authenticate', 'woocommerce-gateway-dummy' ), 'requires_action', 'success', 'authentication_required', 'requires_action' ),
-			self::get_card( '4000003800000446', 'authentication', 'visa', __( 'Already set up', 'woocommerce-gateway-dummy' ), 'requires_action', 'success', 'success', 'success' ),
-			self::get_card( '4000000000003220', 'authentication', 'visa', __( '3D Secure required', 'woocommerce-gateway-dummy' ), 'requires_action', 'success', 'success', 'requires_action' ),
-			self::get_card( '4000008400001629', 'authentication', 'visa', __( '3D Secure required, then declined', 'woocommerce-gateway-dummy' ), 'requires_action', 'generic_decline', 'generic_decline', 'requires_action' ),
-			self::get_card( '4000008260003178', 'authentication', 'visa', __( 'Authenticate, then insufficient funds', 'woocommerce-gateway-dummy' ), 'requires_action', 'insufficient_funds', 'insufficient_funds', 'requires_action' ),
 
 			// Bank accounts.
 			self::get_bank_account( 'DE89370400440532013000', __( 'Confirmed by hand', 'woocommerce-gateway-dummy' ), 'processing', 'processing', 'success', 'manual' ),
 			self::get_bank_account( 'DE08370400440532013003', __( 'Succeeds by itself', 'woocommerce-gateway-dummy' ), 'processing', 'processing', 'success', 'success' ),
-			self::get_bank_account( 'DE78370400440532013004', __( 'Fails by itself', 'woocommerce-gateway-dummy' ), 'processing', 'processing', 'success', 'insufficient_funds' ),
-			self::get_bank_account( 'DE84370400440000454545', __( 'Mandate revoked', 'woocommerce-gateway-dummy' ), 'processing', 'debit_not_authorized', 'success', 'manual' ),
-			self::get_bank_account( 'DE18370400440000066666', __( 'Unusable account', 'woocommerce-gateway-dummy' ), 'bank_account_unusable', 'bank_account_unusable', 'bank_account_unusable', '' ),
 		);
 
 		return array_column( $instruments, null, 'id' );
@@ -211,18 +190,11 @@ class WC_Gateway_Dummy_Instruments {
 			'requires_action'         => __( 'Requires authentication', 'woocommerce-gateway-dummy' ),
 			'processing'              => __( 'Processing', 'woocommerce-gateway-dummy' ),
 			'generic_decline'         => __( 'Generic decline', 'woocommerce-gateway-dummy' ),
-			'insufficient_funds'      => __( 'Insufficient funds', 'woocommerce-gateway-dummy' ),
 			'lost_card'               => __( 'Lost card', 'woocommerce-gateway-dummy' ),
-			'stolen_card'             => __( 'Stolen card', 'woocommerce-gateway-dummy' ),
-			'expired_card'            => __( 'Expired card', 'woocommerce-gateway-dummy' ),
-			'incorrect_cvc'           => __( 'Incorrect CVC', 'woocommerce-gateway-dummy' ),
-			'processing_error'        => __( 'Processing error', 'woocommerce-gateway-dummy' ),
-			'card_velocity_exceeded'  => __( 'Velocity limit exceeded', 'woocommerce-gateway-dummy' ),
 			'authentication_required' => __( 'Authentication required', 'woocommerce-gateway-dummy' ),
 			'authentication_failed'   => __( 'Authentication failed', 'woocommerce-gateway-dummy' ),
+			'insufficient_funds'      => __( 'Insufficient funds', 'woocommerce-gateway-dummy' ),
 			'debit_not_authorized'    => __( 'Debit not authorized', 'woocommerce-gateway-dummy' ),
-			'account_closed'          => __( 'Account closed', 'woocommerce-gateway-dummy' ),
-			'bank_account_unusable'   => __( 'Bank account unusable', 'woocommerce-gateway-dummy' ),
 		);
 
 		return $labels[ $outcome ] ?? $outcome;
@@ -238,24 +210,8 @@ class WC_Gateway_Dummy_Instruments {
 	 */
 	public static function get_off_session_outcomes( string $type ): array {
 		$outcomes = array(
-			self::TYPE_CARD         => array(
-				'success',
-				'generic_decline',
-				'insufficient_funds',
-				'lost_card',
-				'stolen_card',
-				'expired_card',
-				'incorrect_cvc',
-				'processing_error',
-				'card_velocity_exceeded',
-				'authentication_required',
-			),
-			self::TYPE_BANK_ACCOUNT => array(
-				'processing',
-				'insufficient_funds',
-				'debit_not_authorized',
-				'account_closed',
-			),
+			self::TYPE_CARD         => array( 'success', 'generic_decline', 'lost_card', 'authentication_required' ),
+			self::TYPE_BANK_ACCOUNT => array( 'processing', 'insufficient_funds', 'debit_not_authorized' ),
 		);
 
 		return self::get_outcome_labels( $outcomes[ $type ] ?? array() );
@@ -291,7 +247,7 @@ class WC_Gateway_Dummy_Instruments {
 	 * @return string[]
 	 */
 	public static function get_settlement_error_codes(): array {
-		return self::get_outcome_labels( array( 'insufficient_funds', 'debit_not_authorized', 'account_closed' ) );
+		return self::get_outcome_labels( array( 'insufficient_funds', 'debit_not_authorized' ) );
 	}
 
 	/**
@@ -341,7 +297,7 @@ class WC_Gateway_Dummy_Instruments {
 	 * @param string $on_session  Outcome with the shopper present.
 	 * @param string $off_session Outcome with the shopper absent.
 	 * @param string $setup       Outcome with the shopper present and nothing due.
-	 * @param string $settlement  `manual`, `success`, an error code, or an empty string.
+	 * @param string $settlement  `manual` or `success`.
 	 * @return array
 	 */
 	private static function get_bank_account( string $id, string $label, string $on_session, string $off_session, string $setup, string $settlement ): array {

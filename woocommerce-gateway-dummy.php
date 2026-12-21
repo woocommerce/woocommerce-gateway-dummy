@@ -55,8 +55,9 @@ class WC_Dummy_Payments {
 		// Make the Dummy Payments gateway available to WC.
 		add_filter( 'woocommerce_payment_gateways', array( __CLASS__, 'add_gateway' ) );
 
-		// Hides a gateway at checkout for non-admin users when its setting says so.
+		// Hides a gateway and its saved payment methods from non-admin users when its setting says so.
 		add_filter( 'woocommerce_available_payment_gateways', array( __CLASS__, 'get_visible_gateways' ) );
+		add_filter( 'woocommerce_saved_payment_methods_list', array( __CLASS__, 'get_visible_saved_methods' ), 20 );
 
 		// Registers WooCommerce Blocks integration.
 		add_action( 'woocommerce_blocks_loaded', array( __CLASS__, 'woocommerce_gateway_dummy_woocommerce_block_support' ) );
@@ -101,6 +102,47 @@ class WC_Dummy_Payments {
 		}
 
 		return $gateways;
+	}
+
+	/**
+	 * The saved payment methods a customer is shown in My account and on the
+	 * Checkout block, without those of the Dummy gateways that are hidden from the
+	 * current visitor. The payment tokens stay, so renewals keep using them.
+	 *
+	 * @param mixed $saved_methods Lists of saved payment methods, by token type.
+	 * @return mixed
+	 */
+	public static function get_visible_saved_methods( $saved_methods ) {
+		if ( ! is_array( $saved_methods ) ) {
+			return $saved_methods;
+		}
+
+		$gateways = WC()->payment_gateways()->payment_gateways();
+
+		foreach ( $saved_methods as $type => $methods ) {
+			if ( ! is_array( $methods ) ) {
+				continue;
+			}
+
+			$visible_methods = array_filter(
+				$methods,
+				function ( $method ) use ( $gateways ): bool {
+					$gateway_id = is_array( $method ) ? ( $method['method']['gateway'] ?? '' ) : '';
+					$gateway    = is_string( $gateway_id ) ? ( $gateways[ $gateway_id ] ?? null ) : null;
+
+					return ! $gateway instanceof WC_Gateway_Dummy || ! $gateway->is_hidden_for_current_user();
+				}
+			);
+
+			// A type left without methods is removed, so My account does not print an empty table.
+			if ( array() === $visible_methods ) {
+				unset( $saved_methods[ $type ] );
+			} else {
+				$saved_methods[ $type ] = array_values( $visible_methods );
+			}
+		}
+
+		return $saved_methods;
 	}
 
 	/**

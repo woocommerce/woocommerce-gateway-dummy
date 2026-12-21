@@ -52,7 +52,7 @@ class WC_Gateway_Dummy_Sentences {
 	 * What renewal payments do for an off-session outcome.
 	 *
 	 * @param string $outcome           Off-session outcome.
-	 * @param string $settlement        Settlement of the instrument (`manual`, `success`, an error code or an empty string).
+	 * @param string $settlement        Settlement of the instrument (`manual`, `success` or an empty string).
 	 * @param int    $settlement_delay  Seconds before a payment that settles by itself settles.
 	 * @param bool   $is_failure_forced Whether the "Payment result" setting fails every payment.
 	 * @return string
@@ -78,15 +78,6 @@ class WC_Gateway_Dummy_Sentences {
 		if ( 'success' === $settlement ) {
 			/* translators: %s: a length of time, for example "3 mins" */
 			return sprintf( __( 'Renewal orders are put on hold, then the payment confirms by itself after about %s.', 'woocommerce-gateway-dummy' ), self::get_delay_text( $settlement_delay ) );
-		}
-
-		if ( ! in_array( $settlement, array( '', 'manual' ), true ) ) {
-			return sprintf(
-				/* translators: 1: a length of time, for example "3 mins" 2: reason of the failure */
-				__( 'Renewal orders are put on hold, then the payment fails by itself after about %1$s: %2$s.', 'woocommerce-gateway-dummy' ),
-				self::get_delay_text( $settlement_delay ),
-				WC_Gateway_Dummy_Instruments::get_outcome_label( $settlement )
-			);
 		}
 
 		return __( 'Renewal orders wait on hold until the payment is confirmed or rejected on the admin order screen.', 'woocommerce-gateway-dummy' );
@@ -120,38 +111,21 @@ class WC_Gateway_Dummy_Sentences {
 	}
 
 	/**
-	 * What the two decisions on the simulated bank page do for an instrument.
+	 * What the two decisions on the simulated bank page do.
 	 *
-	 * @param array $instrument     Instrument.
-	 * @param bool  $is_nothing_due Whether the order total is zero, so the card is only checked.
+	 * @param bool $is_nothing_due Whether the order total is zero, so the card is only checked.
 	 * @return string[] With keys `approve` and `fail`.
 	 */
-	public static function get_authentication_sentences( array $instrument, bool $is_nothing_due ): array {
-		$outcome = $instrument['authenticated'];
-
+	public static function get_authentication_sentences( bool $is_nothing_due ): array {
 		if ( $is_nothing_due ) {
-			if ( 'success' === $outcome ) {
-				$approve = __( 'The card is accepted and you return to the store.', 'woocommerce-gateway-dummy' );
-			} else {
-				/* translators: %s: reason of the failure */
-				$approve = sprintf( __( 'The bank accepts your approval, then this test card is declined: %s.', 'woocommerce-gateway-dummy' ), WC_Gateway_Dummy_Instruments::get_outcome_label( $outcome ) );
-			}
-
 			return array(
-				'approve' => $approve,
+				'approve' => __( 'The card is accepted and you return to the store.', 'woocommerce-gateway-dummy' ),
 				'fail'    => __( 'The card is refused and you return to the store to try again.', 'woocommerce-gateway-dummy' ),
 			);
 		}
 
-		if ( 'success' === $outcome ) {
-			$approve = __( 'The payment goes through and you return to the store.', 'woocommerce-gateway-dummy' );
-		} else {
-			/* translators: %s: reason of the failure */
-			$approve = sprintf( __( 'The bank accepts your approval, then this test card declines the payment: %s.', 'woocommerce-gateway-dummy' ), WC_Gateway_Dummy_Instruments::get_outcome_label( $outcome ) );
-		}
-
 		return array(
-			'approve' => $approve,
+			'approve' => __( 'The payment goes through and you return to the store.', 'woocommerce-gateway-dummy' ),
 			'fail'    => __( 'The payment fails and you return to the store to pay again.', 'woocommerce-gateway-dummy' ),
 		);
 	}
@@ -171,12 +145,7 @@ class WC_Gateway_Dummy_Sentences {
 		}
 
 		if ( 'requires_action' === $outcome ) {
-			if ( 'success' === $instrument['authenticated'] ) {
-				return __( 'You approve the payment on a simulated bank page, then it succeeds.', 'woocommerce-gateway-dummy' );
-			}
-
-			/* translators: %s: reason of the failure */
-			return sprintf( __( 'You approve the payment on a simulated bank page, then it is declined: %s.', 'woocommerce-gateway-dummy' ), WC_Gateway_Dummy_Instruments::get_outcome_label( $instrument['authenticated'] ) );
+			return __( 'You approve the payment on a simulated bank page, then it succeeds.', 'woocommerce-gateway-dummy' );
 		}
 
 		if ( 'processing' !== $outcome ) {
@@ -187,15 +156,6 @@ class WC_Gateway_Dummy_Sentences {
 		if ( 'success' === $instrument['settlement'] ) {
 			/* translators: %s: a length of time, for example "3 mins" */
 			return sprintf( __( 'The order is put on hold, then the payment confirms by itself after about %s.', 'woocommerce-gateway-dummy' ), self::get_delay_text( $settlement_delay ) );
-		}
-
-		if ( 'manual' !== $instrument['settlement'] ) {
-			return sprintf(
-				/* translators: 1: a length of time, for example "3 mins" 2: reason of the failure */
-				__( 'The order is put on hold, then the payment fails by itself after about %1$s: %2$s.', 'woocommerce-gateway-dummy' ),
-				self::get_delay_text( $settlement_delay ),
-				WC_Gateway_Dummy_Instruments::get_outcome_label( $instrument['settlement'] )
-			);
 		}
 
 		return __( 'The order waits on hold until the payment is confirmed or rejected on the admin order screen.', 'woocommerce-gateway-dummy' );
@@ -218,21 +178,11 @@ class WC_Gateway_Dummy_Sentences {
 		}
 
 		if ( 'requires_action' === $outcome ) {
-			if ( 'success' === $instrument['authenticated'] ) {
-				return __( 'Nothing is charged now. You approve the card on a simulated bank page, then it is accepted.', 'woocommerce-gateway-dummy' );
-			}
-
-			/* translators: %s: reason of the failure */
-			return sprintf( __( 'Nothing is charged now. You approve the card on a simulated bank page, then it is declined: %s.', 'woocommerce-gateway-dummy' ), WC_Gateway_Dummy_Instruments::get_outcome_label( $instrument['authenticated'] ) );
+			return __( 'Nothing is charged now. You approve the card on a simulated bank page, then it is accepted.', 'woocommerce-gateway-dummy' );
 		}
 
-		$reason = WC_Gateway_Dummy_Instruments::get_outcome_label( $outcome );
-
-		return $is_card
-			/* translators: %s: reason of the failure */
-			? sprintf( __( 'Nothing is charged now, but the card is declined: %s.', 'woocommerce-gateway-dummy' ), $reason )
-			/* translators: %s: reason of the failure */
-			: sprintf( __( 'Nothing is charged now, but the bank account is declined: %s.', 'woocommerce-gateway-dummy' ), $reason );
+		/* translators: %s: reason of the failure */
+		return sprintf( __( 'Nothing is charged now, but the card is declined: %s.', 'woocommerce-gateway-dummy' ), WC_Gateway_Dummy_Instruments::get_outcome_label( $outcome ) );
 	}
 
 	/**
@@ -256,13 +206,8 @@ class WC_Gateway_Dummy_Sentences {
 			return __( 'The card is saved to your account. No approval is asked for here.', 'woocommerce-gateway-dummy' );
 		}
 
-		$reason = WC_Gateway_Dummy_Instruments::get_outcome_label( $outcome );
-
-		return $is_card
-			/* translators: %s: reason of the failure */
-			? sprintf( __( 'The card is declined: %s. Nothing is saved.', 'woocommerce-gateway-dummy' ), $reason )
-			/* translators: %s: reason of the failure */
-			: sprintf( __( 'The bank account is declined: %s. Nothing is saved.', 'woocommerce-gateway-dummy' ), $reason );
+		/* translators: %s: reason of the failure */
+		return sprintf( __( 'The card is declined: %s. Nothing is saved.', 'woocommerce-gateway-dummy' ), WC_Gateway_Dummy_Instruments::get_outcome_label( $outcome ) );
 	}
 
 	/**

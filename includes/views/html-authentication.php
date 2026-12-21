@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $is_nothing_due = (float) $order->get_total() <= 0;
-$sentences      = WC_Gateway_Dummy_Sentences::get_authentication_sentences( $instrument, $is_nothing_due );
+$sentences      = WC_Gateway_Dummy_Sentences::get_authentication_sentences( $is_nothing_due );
 $heading        = $is_nothing_due ? __( 'Approve this card?', 'woocommerce-gateway-dummy' ) : __( 'Approve this payment?', 'woocommerce-gateway-dummy' );
 ?>
 <!DOCTYPE html>
