@@ -29,6 +29,7 @@ module.exports = {
 	...defaultConfig,
 	entry: {
 		'frontend/blocks': '/resources/js/frontend/index.js',
+		'frontend/classic': '/resources/js/frontend/classic.js',
 	},
 	output: {
 		path: path.resolve( __dirname, 'assets/js' ),

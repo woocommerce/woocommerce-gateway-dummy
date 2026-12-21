@@ -1,0 +1,268 @@
+/**
+ * The payment fields of the Dummy gateways, on the classic checkout and on the
+ * Checkout block.
+ *
+ * Like the picker, the fields follow the theme: they inherit the font and the
+ * text colour and draw lines and tints from `currentcolor`. The picker's custom
+ * properties (`--wc-gateway-dummy-picker-border-color`, `-border-radius`,
+ * `-background`, `-focus-color`) apply to the Renewal payments select too.
+ */
+
+$line: var(--wc-gateway-dummy-picker-border-color, color-mix(in srgb, currentcolor 60%, transparent));
+$radius: var(--wc-gateway-dummy-picker-border-radius, 4px);
+$focus: var(--wc-gateway-dummy-picker-focus-color, currentcolor);
+$panel-line: color-mix(in srgb, currentcolor 20%, transparent);
+
+.wc-gateway-dummy-box {
+	color: inherit;
+	font: inherit;
+	text-align: start;
+
+	&,
+	* {
+		box-sizing: border-box;
+	}
+}
+
+/*
+ * The test-mode line.
+ */
+
+// Two class names, so the reset wins over a theme's paragraph rules.
+.wc-gateway-dummy-box .wc-gateway-dummy-test-mode {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25em 0.625em;
+	margin: 0 0 1em;
+	padding: 0;
+	font-size: max(0.875em, 13px);
+	line-height: 1.4;
+}
+
+.wc-gateway-dummy-test-mode__pill {
+	padding: 0.083em 0.667em;
+	border: 1px solid;
+	border-radius: 999px;
+	font-size: max(0.857em, 11px);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/*
+ * The fields of a new payment method.
+ */
+
+.wc-gateway-dummy-box .wc-gateway-dummy-fields {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+.wc-gateway-dummy-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375em;
+	min-width: 0;
+	margin: 0 0 0.75em;
+
+	// Two class names, so the reset wins over a theme's label rules.
+	.wc-gateway-dummy-box & > label,
+	&__label {
+		display: block;
+		margin: 0;
+		padding: 0;
+		font-weight: 600;
+		line-height: 1.4;
+	}
+
+	// The choice for renewals matters only once the payment method is saved, so
+	// it sits under the picker as a smaller, one-line field.
+	&--secondary {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.375em 0.875em;
+		font-size: max(0.875em, 13px);
+
+		.wc-gateway-dummy-box & > label {
+			flex: none;
+			font-weight: 400;
+		}
+	}
+}
+
+// A native select, drawn like the picker's field.
+.wc-gateway-dummy-select {
+	position: relative;
+	display: flex;
+	flex: 1 1 12em;
+	min-width: 0;
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline-end: 1.125em;
+		width: 0.5em;
+		height: 0.5em;
+		border-block-end: 2px solid;
+		border-inline-end: 2px solid;
+		opacity: 0.75;
+		transform: translateY(-70%) rotate(45deg);
+		pointer-events: none;
+	}
+
+	// Three class names, so the reset wins over a theme's select rules without
+	// `!important`.
+	.wc-gateway-dummy-box & select.wc-gateway-dummy-off-session-outcome {
+		display: block;
+		width: 100%;
+		min-width: 0;
+		max-width: none;
+		height: auto;
+		min-height: 2.75em;
+		margin: 0;
+		padding-block: 0.375em;
+		padding-inline: 0.875em 2.75em;
+		border: 1px solid;
+		border-color: $line;
+		border-radius: $radius;
+		background: var(--wc-gateway-dummy-picker-background, transparent);
+		box-shadow: none;
+		color: inherit;
+		font: inherit;
+		line-height: 1.4;
+		text-overflow: ellipsis;
+		appearance: none;
+
+		&:focus {
+			outline: 2px solid $focus;
+			outline-offset: 2px;
+		}
+
+		// The system draws the list of a native select, on its own surface.
+		option {
+			background-color: Canvas;
+			color: CanvasText;
+		}
+
+		// A touch browser zooms the page when a focused field has text under 16px.
+		@media (pointer: coarse) {
+			font-size: max(1em, 16px);
+		}
+	}
+}
+
+/*
+ * What the selection does: now and on renewals.
+ */
+
+// Under the Checkout block's saved payment methods the box stands by itself:
+// a panel of its own, laid out as the fields of a new payment method are.
+.wc-gateway-dummy-box--saved {
+	margin-block: 0.75em 1.25em;
+	padding: 1em;
+	border: 1px solid $panel-line;
+	border-radius: $radius;
+
+	> :last-child {
+		margin-block-end: 0;
+	}
+}
+
+// The test instrument of the selected saved payment method. Not a field: it
+// has the picker's shape with a dashed line, so it does not look editable.
+.wc-gateway-dummy-saved {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5em 0.75em;
+	padding: 0.625em 0.875em;
+	border: 1px dashed $panel-line;
+	border-radius: $radius;
+
+	&__text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	&__title {
+		font-weight: 600;
+	}
+
+	&__summary {
+		font-size: max(0.875em, 13px);
+		opacity: 0.75;
+	}
+}
+
+@media (max-width: 480px) {
+
+	.wc-gateway-dummy-saved {
+		flex-wrap: wrap;
+	}
+}
+
+.wc-gateway-dummy-outcome {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 0.375em 1em;
+	margin: 0 0 0.75em;
+	padding: 0.75em 0.875em;
+	border-radius: $radius;
+	background: color-mix(in srgb, currentcolor 7%, transparent);
+	font-size: max(0.875em, 13px);
+	line-height: 1.5;
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+// Each row lays its label and its sentence out on the grid of the block. Two
+// class names, so the reset wins over a theme's paragraph rules.
+.wc-gateway-dummy-box .wc-gateway-dummy-outcome__row {
+	display: contents;
+	margin: 0;
+	padding: 0;
+}
+
+.wc-gateway-dummy-outcome__label {
+	font-weight: 600;
+}
+
+.wc-gateway-dummy-outcome__text {
+	min-width: 0;
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+
+// In a narrow column the sentence goes under its label.
+@media (max-width: 480px) {
+
+	.wc-gateway-dummy-outcome {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: 0;
+	}
+
+	.wc-gateway-dummy-outcome__text {
+		margin-block-end: 0.5em;
+	}
+
+	.wc-gateway-dummy-outcome__row:last-child .wc-gateway-dummy-outcome__text {
+		margin-block-end: 0;
+	}
+}
+
+@media (forced-colors: active) {
+
+	.wc-gateway-dummy-outcome {
+		border: 1px solid;
+	}
+}
