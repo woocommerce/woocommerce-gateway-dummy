@@ -56,11 +56,12 @@ class WC_Gateway_Dummy_Bank_Debit extends WC_Gateway_Dummy {
 	public function init_form_fields() {
 		parent::init_form_fields();
 
-		// The Dummy Payment gateway's setting hides this gateway too.
-		unset( $this->form_fields['hide_for_non_admin_users'] );
+		// Settings of the Dummy Payment gateway only: its hide setting covers this gateway too.
+		unset( $this->form_fields['hide_for_non_admin_users'], $this->form_fields['bank_debit_enabled'] );
 
 		// Disabled by default, so an update does not add a payment method to a store's checkout.
 		$this->form_fields['enabled']['default']     = 'no';
+		$this->form_fields['enabled']['title']       = __( 'Enable/Disable', 'woocommerce-gateway-dummy' );
 		$this->form_fields['enabled']['label']       = __( 'Enable Dummy Bank Debit', 'woocommerce-gateway-dummy' );
 		$this->form_fields['title']['default']       = _x( 'Dummy Bank Debit', 'Dummy payment method', 'woocommerce-gateway-dummy' );
 		$this->form_fields['description']['default'] = __( 'Pay by bank debit. The order is put on hold until the payment is confirmed.', 'woocommerce-gateway-dummy' );

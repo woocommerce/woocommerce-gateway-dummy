@@ -36,7 +36,7 @@ The plugin adds two payment methods. Each is its own WooCommerce gateway with it
 
 **Dummy Bank Debit** behaves like a bank debit. The order is put on hold while the payment is processing. The payment is confirmed or rejected later by hand, or confirmed by itself.
 
-Dummy Bank Debit ships disabled, so that updating the plugin does not add a payment method to a store's checkout. Enable it in the payment settings, or with WP-CLI:
+Dummy Bank Debit ships disabled, so that updating the plugin does not add a payment method to a store's checkout. Enable it under **Payment methods** in the Dummy Payment settings, in WooCommerce's list of payment methods, or with WP-CLI:
 
 ```bash
 wp wc payment_gateway update dummy_bank_debit --enabled=true --user=<admin user id>
@@ -46,7 +46,8 @@ Settings of both gateways:
 
 | Setting | What it does |
 |---|---|
-| Enable/Disable | Turns the payment method on or off. |
+| Payment methods (Dummy Payment) | Two checkboxes: **Cards** turns Dummy Payment on or off, **Bank debit** turns Dummy Bank Debit on or off. Each is that gateway's own enabled switch, so this screen and WooCommerce's list of payment methods always agree. |
+| Enable/Disable (Dummy Bank Debit) | The same switch as **Bank debit** above, on the gateway's own settings screen. |
 | Hide at checkout for non-admin users | Shows both Dummy payment methods (Dummy Payment and Dummy Bank Debit), and the payment methods saved with them, to administrators only. The setting is on the Dummy Payment gateway only. Other visitors do not see either gateway on the checkout, the order payment page or **Add payment method**, and their saved payment methods of them are not listed at checkout or in **My account > Payment methods**. Renewal payments still reach it. See [Compatibility notes](#compatibility-notes). |
 | Title, Description | What the shopper sees at checkout. |
 | Payment result | `Success`: each payment follows the test instrument selected for it. `Failure`: every payment fails, whatever the instrument. |

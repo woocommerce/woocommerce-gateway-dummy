@@ -96,6 +96,7 @@ class WC_Gateway_Dummy extends WC_Payment_Gateway {
 
 		// Actions.
 		add_action( 'woocommerce_update_options_payment_gateways_' . $this->id, array( $this, 'process_admin_options' ) );
+		add_filter( 'woocommerce_settings_api_sanitized_fields_' . $this->id, array( $this, 'get_settings_to_store' ) );
 		add_action( 'woocommerce_scheduled_subscription_payment_' . $this->id, array( $this, 'process_subscription_payment' ), 10, 2 );
 		add_action( 'wc_pre_orders_process_pre_order_completion_payment_' . $this->id, array( $this, 'process_pre_order_release_payment' ), 10 );
 	}
@@ -107,10 +108,20 @@ class WC_Gateway_Dummy extends WC_Payment_Gateway {
 
 		$this->form_fields = array(
 			'enabled'                  => array(
-				'title'   => __( 'Enable/Disable', 'woocommerce-gateway-dummy' ),
+				'title'   => __( 'Payment methods', 'woocommerce-gateway-dummy' ),
 				'type'    => 'checkbox',
-				'label'   => __( 'Enable Dummy Payments', 'woocommerce-gateway-dummy' ),
+				'label'   => __( 'Cards (Dummy Payment)', 'woocommerce-gateway-dummy' ),
 				'default' => 'yes',
+			),
+			'bank_debit_enabled'       => array(
+				'type'        => 'checkbox',
+				'label'       => __( 'Bank debit (Dummy Bank Debit)', 'woocommerce-gateway-dummy' ),
+				'description' => sprintf(
+					/* translators: %s: URL of the Dummy Bank Debit settings screen. */
+					__( 'Bank debits are a second payment method at checkout, with <a href="%s">settings of its own</a>.', 'woocommerce-gateway-dummy' ),
+					esc_url( admin_url( 'admin.php?page=wc-settings&tab=checkout&section=dummy_bank_debit' ) )
+				),
+				'default'     => 'no',
 			),
 			'hide_for_non_admin_users' => array(
 				'type'        => 'checkbox',
@@ -144,6 +155,59 @@ class WC_Gateway_Dummy extends WC_Payment_Gateway {
 				'desc_tip'    => true,
 			),
 		);
+	}
+
+	/**
+	 * Loads the settings. The "Bank debit" checkbox of the Dummy Payment gateway
+	 * shows the Dummy Bank Debit gateway's own "enabled" setting, so that
+	 * WooCommerce's list of payment methods and this screen always agree.
+	 */
+	public function init_settings() {
+		parent::init_settings();
+
+		if ( isset( $this->form_fields['bank_debit_enabled'] ) ) {
+			$bank_debit_settings                  = get_option( 'woocommerce_dummy_bank_debit_settings' );
+			$this->settings['bank_debit_enabled'] = is_array( $bank_debit_settings ) && isset( $bank_debit_settings['enabled'] ) ? $bank_debit_settings['enabled'] : 'no';
+		}
+	}
+
+	/**
+	 * Saves the settings screen. The "Bank debit" checkbox is saved as the Dummy
+	 * Bank Debit gateway's "enabled" setting.
+	 *
+	 * @return bool Whether the gateway's own settings changed.
+	 */
+	public function process_admin_options() {
+		$is_saved = parent::process_admin_options();
+
+		if ( ! isset( $this->form_fields['bank_debit_enabled'] ) ) {
+			return $is_saved;
+		}
+
+		$gateways           = WC()->payment_gateways()->payment_gateways();
+		$bank_debit_gateway = $gateways['dummy_bank_debit'] ?? null;
+
+		if ( $bank_debit_gateway instanceof WC_Gateway_Dummy_Bank_Debit && $bank_debit_gateway->get_option( 'enabled' ) !== $this->settings['bank_debit_enabled'] ) {
+			$bank_debit_gateway->update_option( 'enabled', $this->settings['bank_debit_enabled'] );
+		}
+
+		return $is_saved;
+	}
+
+	/**
+	 * The settings to store, without the "Bank debit" checkbox: its value lives in
+	 * the Dummy Bank Debit gateway's settings. Callback of
+	 * `woocommerce_settings_api_sanitized_fields_{gateway_id}`.
+	 *
+	 * @param mixed $settings Settings about to be stored.
+	 * @return mixed
+	 */
+	public function get_settings_to_store( $settings ) {
+		if ( is_array( $settings ) ) {
+			unset( $settings['bank_debit_enabled'] );
+		}
+
+		return $settings;
 	}
 
 	/**
