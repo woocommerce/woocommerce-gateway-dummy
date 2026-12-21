@@ -1,0 +1,363 @@
+/**
+ * Searchable picker for the test instruments.
+ *
+ * The picker follows the theme: it inherits the font and the text colour, and
+ * draws every line and tint from `currentcolor`, so it reads on light and dark
+ * backgrounds without a palette of its own. Sizes are in `em`, so it scales
+ * with the theme's text. A theme can tune it with these custom properties:
+ *
+ *   --wc-gateway-dummy-picker-border-color    field border
+ *   --wc-gateway-dummy-picker-border-radius   field corners
+ *   --wc-gateway-dummy-picker-background      field and list surface
+ *   --wc-gateway-dummy-picker-focus-color     focus ring
+ *   --wc-gateway-dummy-picker-max-height      list height before it scrolls
+ *   --wc-gateway-dummy-badge-succeeds         badge hue
+ *   --wc-gateway-dummy-badge-declined         badge hue
+ *   --wc-gateway-dummy-badge-needs-approval   badge hue
+ *   --wc-gateway-dummy-badge-pending          badge hue
+ *
+ * A browser without `color-mix()` drops those declarations: lines take the
+ * plain text colour and the tints are left out.
+ */
+
+$block: ".wc-gateway-dummy-picker";
+
+// Smallest comfortable touch target.
+$target-size: 44px;
+
+@mixin visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+// The native select stays in the form as the value. Themes style selects with
+// stronger selectors than a single class, hence the `!important`.
+#{$block}__native {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	margin: -1px !important;
+	padding: 0 !important;
+	border: 0 !important;
+	overflow: hidden !important;
+	clip-path: inset(50%) !important;
+	white-space: nowrap !important;
+}
+
+#{$block} {
+	--wc-gateway-dummy-picker-line: var(--wc-gateway-dummy-picker-border-color, color-mix(in srgb, currentcolor 60%, transparent));
+	--wc-gateway-dummy-picker-hairline: color-mix(in srgb, currentcolor 18%, transparent);
+	--wc-gateway-dummy-picker-tint: color-mix(in srgb, currentcolor 9%, transparent);
+
+	position: relative;
+	display: block;
+	margin: 0;
+	border: 1px solid;
+	border-color: var(--wc-gateway-dummy-picker-line);
+	border-radius: var(--wc-gateway-dummy-picker-border-radius, 4px);
+	background: var(--wc-gateway-dummy-picker-background, transparent);
+	color: inherit;
+	font: inherit;
+	line-height: 1.4;
+	text-align: start;
+
+	// Keeps the list inside rounded corners.
+	overflow: hidden;
+
+	// Room for the focus ring when the open list is scrolled into view.
+	scroll-margin-block: 0.75em;
+
+	&,
+	* {
+		box-sizing: border-box;
+	}
+
+	// The text field is the only focusable part, so the ring goes around the
+	// whole widget. A text field shows its focus for pointer and keyboard alike.
+	&:focus-within {
+		outline: 2px solid var(--wc-gateway-dummy-picker-focus-color, currentcolor);
+		outline-offset: 2px;
+	}
+
+	[hidden] {
+		display: none;
+	}
+
+	/*
+	 * The field: the current option when closed, the filter when open.
+	 */
+
+	&__control {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25em 0.75em;
+		min-height: $target-size;
+		padding-block: 0.5em;
+		padding-inline: 0.875em $target-size;
+		cursor: text;
+	}
+
+	&__value {
+		display: flex;
+		flex: 1 1 11em;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	// Three class names, so the reset wins over a theme's `input[type="text"]`
+	// rules without `!important`.
+	#{$block}__control input#{$block}__input {
+		display: block;
+		width: 100%;
+		min-width: 0;
+		height: auto;
+		min-height: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		outline: 0;
+		background: none;
+		box-shadow: none;
+		color: inherit;
+		font: inherit;
+		line-height: 1.4;
+		text-overflow: ellipsis;
+		appearance: none;
+
+		// The ring is drawn around the whole widget instead.
+		&:focus {
+			border: 0;
+			outline: 0;
+			box-shadow: none;
+		}
+
+		&::placeholder {
+			color: inherit;
+			opacity: 0.7;
+		}
+
+		// A touch browser zooms the page when a focused field has text under 16px.
+		@media (pointer: coarse) {
+			font-size: max(1em, 16px);
+		}
+	}
+
+	&__summary {
+		display: block;
+		font-size: 0.875em;
+		opacity: 0.75;
+		overflow-wrap: anywhere;
+		text-wrap: pretty;
+	}
+
+	&__current-badge {
+		display: flex;
+		flex: none;
+	}
+
+	&__toggle {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: $target-size;
+		cursor: pointer;
+		opacity: 0.75;
+	}
+
+	&.is-open {
+
+		#{$block}__summary,
+		#{$block}__current-badge {
+			display: none;
+		}
+
+		#{$block}__toggle #{$block}__icon {
+			transform: rotate(180deg);
+		}
+	}
+
+	/*
+	 * The list. It opens in the page flow, so an ancestor with hidden overflow
+	 * cannot clip it, and it scrolls by itself.
+	 */
+
+	&__popup {
+		border-block-start: 1px solid;
+		border-block-start-color: var(--wc-gateway-dummy-picker-hairline);
+	}
+
+	&__list {
+		max-height: var(--wc-gateway-dummy-picker-max-height, min(21em, 60vh));
+		padding-block: 0.25em;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-color: var(--wc-gateway-dummy-picker-line) transparent;
+		scrollbar-width: thin;
+	}
+
+	&__group-label {
+		padding: 0.875em 1.167em 0.333em;
+		font-size: 0.75em;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		opacity: 0.7;
+	}
+
+	&__option {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25em 0.75em;
+		min-height: $target-size;
+		padding-block: 0.5em;
+		padding-inline: 2.25em 0.875em;
+		border-inline-start: 3px solid transparent;
+		cursor: pointer;
+
+		// The active option is the one the keyboard or the pointer is on.
+		&.is-active {
+			border-inline-start-color: currentcolor;
+			background: var(--wc-gateway-dummy-picker-tint);
+		}
+
+		// The selected option is the current value of the field.
+		&.is-selected {
+
+			#{$block}__option-title {
+				font-weight: 600;
+			}
+
+			#{$block}__check {
+				visibility: visible;
+			}
+		}
+	}
+
+	&__check {
+		position: absolute;
+		inset-block-start: 0.5em;
+		inset-inline-start: 0.625em;
+		display: flex;
+		align-items: center;
+		height: 1.4em;
+		visibility: hidden;
+	}
+
+	&__option-text {
+		flex: 1 1 11em;
+		min-width: 0;
+	}
+
+	// A wrapped title keeps its number with the dots before it.
+	&__option-title,
+	&__option-summary {
+		display: block;
+		overflow-wrap: anywhere;
+		text-wrap: pretty;
+	}
+
+	&__option-summary {
+		font-size: 0.875em;
+		opacity: 0.75;
+	}
+
+	&__empty {
+		padding: 0.875em;
+		opacity: 0.75;
+	}
+
+	/*
+	 * Badges. The label and the icon carry the meaning; the hue only supports
+	 * them. Mixing the hue with the text colour darkens it on a light theme and
+	 * lightens it on a dark one.
+	 */
+
+	&__badge {
+		--wc-gateway-dummy-picker-hue: currentcolor;
+
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 0.333em;
+		padding: 0.167em 0.667em;
+		border: 1px solid;
+		border-color: color-mix(in srgb, var(--wc-gateway-dummy-picker-hue) 55%, transparent);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--wc-gateway-dummy-picker-hue) 12%, transparent);
+		color: color-mix(in srgb, var(--wc-gateway-dummy-picker-hue) 50%, currentcolor);
+		font-size: 0.75em;
+		font-weight: 600;
+		line-height: 1.4;
+		white-space: nowrap;
+
+		&--succeeds {
+			--wc-gateway-dummy-picker-hue: var(--wc-gateway-dummy-badge-succeeds, #008a20);
+		}
+
+		&--declined {
+			--wc-gateway-dummy-picker-hue: var(--wc-gateway-dummy-badge-declined, #d63638);
+		}
+
+		&--needs-approval {
+			--wc-gateway-dummy-picker-hue: var(--wc-gateway-dummy-badge-needs-approval, #bd8600);
+		}
+
+		&--pending {
+			--wc-gateway-dummy-picker-hue: var(--wc-gateway-dummy-badge-pending, #2271b1);
+		}
+	}
+
+	&__icon {
+		flex: none;
+		width: 1em;
+		height: 1em;
+		fill: none;
+		stroke: currentcolor;
+	}
+
+	&__live {
+
+		@include visually-hidden;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+
+		&__toggle #{$block}__icon {
+			transition: transform 0.15s ease;
+		}
+	}
+
+	// Forced colours drop the tints and paint transparent borders, so the active
+	// option is marked with the system highlight instead.
+	@media (forced-colors: active) {
+
+		&__option {
+			border-inline-start-color: Canvas;
+
+			&.is-active {
+				border-inline-start-color: Highlight;
+				outline: 2px solid Highlight;
+				outline-offset: -2px;
+			}
+		}
+
+		&__badge {
+			border-color: currentcolor;
+		}
+	}
+}
