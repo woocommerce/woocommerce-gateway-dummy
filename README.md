@@ -4,6 +4,8 @@ A dummy payment gateway for your WooCommerce development needs, with built-in su
 
 ### Building instructions
 
+The build generates the translation template, so it needs PHP and [WP-CLI](https://wp-cli.org/) 2.1.0 or newer on your `PATH`.
+
 To build this project, run: 
 
 ```
